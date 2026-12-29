@@ -1,0 +1,43 @@
+# Environment & Secrets (NEVER commit API keys!)
+.env
+.env.local
+.env.*.local
+*.key
+*.pem
+secrets.json
+
+# Build artifacts
+build/
+bin/
+obj/
+*.exe
+*.out
+*.o
+*.obj
+*.pdb
+*.ilk
+*.lib
+*.dll
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+
+# Generated exports (keep folder via .gitkeep)
+exports/*.csv
+exports/*.json
+exports/*.txt
+!exports/.gitkeep
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# IDE / OS
+.vscode/
+.vs/
+.idea/
+.DS_Store
+Thumbs.db
+

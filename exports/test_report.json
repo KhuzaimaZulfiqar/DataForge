@@ -1,0 +1,67 @@
+{
+  "dataset": {
+    "name": "lahore_aqi.csv",
+    "domain": "Weather / Air Quality (Lahore AQI)",
+    "rows": 29,
+    "columns": 10,
+    "primaryMetric": "AQI",
+    "primaryCategory": "Zone"
+  },
+  "disclaimer": "All stock-related power, momentum, and risk scores are strictly for educational and algorithmic demonstration purposes — not financial advice.",
+  "health": {
+    "score": 98.4,
+    "missingCells": 0,
+    "duplicateRows": 0,
+    "extremeSpikes": 1,
+    "sensitiveColumns": 1
+  },
+  "xray": {
+    "avlRotations": { "LL": 2, "RR": 5, "LR": 1, "RL": 3 },
+    "hashing": { "chainingCollisions": 0, "linearProbingCollisions": 0, "chainingUs": 0.00, "linearProbingUs": 0.00 }
+  },
+  "sortingRace": [
+    { "algorithm": "Bubble Sort (Lab 3)", "bigO": "O(n^2)", "microseconds": 7123.00, "comparisons": 3122715, "swaps": 1561993 },
+    { "algorithm": "Insertion Sort (Lab 3)", "bigO": "O(n^2)", "microseconds": 3251.00, "comparisons": 1564490, "swaps": 1561993 },
+    { "algorithm": "Selection Sort (Lab 3)", "bigO": "O(n^2)", "microseconds": 5075.00, "comparisons": 3123750, "swaps": 2487 },
+    { "algorithm": "Merge Sort (Lab 4)", "bigO": "O(n log n)", "microseconds": 0.00, "comparisons": 24902, "swaps": 12365 },
+    { "algorithm": "Quick Sort (Lab 4)", "bigO": "O(n log n)", "microseconds": 0.00, "comparisons": 33628, "swaps": 15546 }
+  ],
+  "groups": [
+    { "group": "Central", "count": 8, "avg": 303.88, "min": 199.00, "max": 424.00 },
+    { "group": "East", "count": 8, "avg": 239.00, "min": 188.00, "max": 315.00 },
+    { "group": "North", "count": 5, "avg": 414.40, "min": 265.00, "max": 674.00 },
+    { "group": "South", "count": 8, "avg": 296.00, "min": 212.00, "max": 368.00 }
+  ],
+  "alerts": [
+    { "label": "Shahdara", "category": "North", "severity": 674.00, "metricValue": 674.00, "reason": "SEVERE_EMERGENCY (AQI=674)" },
+    { "label": "Shahdara", "category": "North", "severity": 445.00, "metricValue": 445.00, "reason": "SEVERE_EMERGENCY (AQI=445)" },
+    { "label": "Mall-Road", "category": "Central", "severity": 424.00, "metricValue": 424.00, "reason": "SEVERE_EMERGENCY (AQI=424)" },
+    { "label": "Gulberg-III", "category": "Central", "severity": 403.00, "metricValue": 403.00, "reason": "SEVERE_EMERGENCY (AQI=403)" },
+    { "label": "Shahdara", "category": "North", "severity": 392.00, "metricValue": 392.00, "reason": "HAZARDOUS_SMOG (AQI=392)" },
+    { "label": "Raiwind", "category": "South", "severity": 368.00, "metricValue": 368.00, "reason": "HAZARDOUS_SMOG (AQI=368)" },
+    { "label": "Mall-Road", "category": "Central", "severity": 360.00, "metricValue": 360.00, "reason": "HAZARDOUS_SMOG (AQI=360)" },
+    { "label": "Johar-Town", "category": "South", "severity": 348.00, "metricValue": 348.00, "reason": "HAZARDOUS_SMOG (AQI=348)" }
+  ],
+  "graph": {
+    "nodes": [
+      { "id": 0, "label": "Gulberg-III", "group": "Central" },
+      { "id": 1, "label": "Model-Town", "group": "South" },
+      { "id": 2, "label": "DHA-Phase5", "group": "East" },
+      { "id": 3, "label": "Shahdara", "group": "North" },
+      { "id": 4, "label": "Johar-Town", "group": "South" },
+      { "id": 5, "label": "Mall-Road", "group": "Central" },
+      { "id": 6, "label": "Cantt", "group": "East" },
+      { "id": 7, "label": "Raiwind", "group": "South" }
+    ],
+    "edges": [
+      { "source": 0, "target": 2, "weight": 0.72 },
+      { "source": 0, "target": 5, "weight": 0.90 },
+      { "source": 0, "target": 6, "weight": 0.72 },
+      { "source": 1, "target": 4, "weight": 0.95 },
+      { "source": 1, "target": 6, "weight": 0.72 },
+      { "source": 1, "target": 7, "weight": 0.92 },
+      { "source": 2, "target": 6, "weight": 0.95 },
+      { "source": 4, "target": 7, "weight": 0.94 }
+    ]
+  }
+}
