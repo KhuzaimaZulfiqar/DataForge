@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=light2" />
+  <link rel="stylesheet" href="styles.css?v=light3" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -41,6 +41,11 @@
           <button class="nav-item" data-page="charts">
             <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
             Visual Studio
+          </button>
+          <button class="nav-item" data-page="predict">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+            Predictions
+            <span class="badge-new">New</span>
           </button>
           <button class="nav-item" data-page="clean">
             <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m8 11 4 4 4-4"/><path d="M8 5H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-4"/></svg>
@@ -254,7 +259,68 @@
           </div>
         </section>
 
-        <!-- PAGE 5: DATA PREP & EXPORT -->
+        <!-- PAGE 5: PREDICTIONS & FORECAST -->
+        <section class="page-view" id="page-predict">
+          <div class="kpi-grid" id="predictKpiGrid">
+            <div class="card">
+              <div class="kpi-label" id="predKpi1Label">Detected Domain</div>
+              <div class="kpi-value" id="predKpi1Val" style="font-size: 1.35rem;">—</div>
+              <div class="kpi-meta" id="predKpi1Meta">Auto-detected from CSV</div>
+            </div>
+            <div class="card">
+              <div class="kpi-label" id="predKpi2Label">Top Prediction</div>
+              <div class="kpi-value" id="predKpi2Val" style="font-size: 1.35rem;">—</div>
+              <div class="kpi-meta" id="predKpi2Meta">Based on recent records</div>
+            </div>
+            <div class="card">
+              <div class="kpi-label" id="predKpi3Label">Outlook / Chance</div>
+              <div class="kpi-value" id="predKpi3Val" style="font-size: 1.35rem;">—</div>
+              <div class="kpi-meta" id="predKpi3Meta">Trend &amp; probability</div>
+            </div>
+            <div class="card">
+              <div class="kpi-label" id="predKpi4Label">Model Method</div>
+              <div class="kpi-value" id="predKpi4Val" style="font-size: 1.2rem;">MA + Trend</div>
+              <div class="kpi-meta" id="predKpi4Meta">Moving Avg &amp; Linear Slope</div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-bottom: 18px;">
+            <div class="card-header">
+              <div>
+                <div class="card-title" id="predictChartTitle">Forecast &amp; Trend Projection</div>
+                <div class="card-sub" id="predictChartSub">Uses recent records to project upcoming values and probabilities</div>
+              </div>
+              <div class="controls-row" style="margin-bottom: 0;">
+                <label style="font-size: 0.8rem; color: var(--text-dim);">Target Metric</label>
+                <select id="predictMetricSelect"></select>
+              </div>
+            </div>
+            <div class="chart-container" style="height: 310px;">
+              <canvas id="predictChart"></canvas>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <div class="card-title" id="predictTableTitle">Actionable Recommendations &amp; Chances</div>
+                <div class="card-sub" id="predictTableSub">Ranked signals derived from historical records</div>
+              </div>
+            </div>
+            <div id="predictSummaryBanner" class="predict-banner"></div>
+            <div class="table-wrap">
+              <table>
+                <thead id="predictTableHead"></thead>
+                <tbody id="predictTableBody"></tbody>
+              </table>
+            </div>
+            <p style="margin-top: 12px; font-size: 0.78rem; color: var(--text-dim);">
+              Note: Predictions are computed locally from your CSV using Moving Averages, Linear Trend Slope, and Momentum Scoring for educational &amp; DSA analytics purposes.
+            </p>
+          </div>
+        </section>
+
+        <!-- PAGE 6: DATA PREP & EXPORT -->
         <section class="page-view" id="page-clean">
           <div class="grid-equal">
             <div class="card">
@@ -294,6 +360,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=light2"></script>
+  <script src="app.js?v=light3"></script>
 </body>
 </html>

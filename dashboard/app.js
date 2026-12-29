@@ -44,7 +44,8 @@ const state = {
   },
   charts: {
     overview: null,
-    studio: null
+    studio: null,
+    predict: null
   },
   recognition: null,
   isListening: false
@@ -221,6 +222,8 @@ function refreshAll() {
   renderExplorer();
   populateChartSelectors();
   renderStudioChart();
+  populatePredictSelectors();
+  renderPredictionsPage();
 }
 
 function updateSidebarAndKPIs() {
@@ -316,6 +319,40 @@ function executeNaturalQuery(rawQuery) {
   const lower = q.toLowerCase();
 
   if (!q) return { text: 'Please enter or speak a question about your CSV.', rows: [] };
+
+  // 0. Predictions & Forecasts (Stocks, Weather/AQI, or Generic Trend)
+  if (/\b(predict|prediction|forecast|upcoming|chance|chances|invest|buy|recommend|which stock|best stock|next weather|smog chance)\b/.test(lower)) {
+    const domain = detectDatasetDomain();
+    if (domain === 'stocks') {
+      const picks = computeStockRecommendations();
+      const top = picks[0];
+      return {
+        text: top
+          ? `Based on recent momentum, volume, and risk scores, the top educational stock pick is ${top.Symbol} (${top.Sector}) with a score of ${top.Score}/100, ${top.ChangePct >= 0 ? '+' : ''}${top.ChangePct}% momentum, and projected next price around ${top.ProjectedNext}. Signal: ${top.Signal}.`
+          : 'Could not compute stock predictions from the current dataset.',
+        rows: picks.slice(0, 6),
+        customHeaders: ['Symbol', 'Sector', 'Close', 'ChangePct', 'Score', 'ProjectedNext', 'Signal']
+      };
+    }
+    if (domain === 'weather') {
+      const wf = computeWeatherForecast();
+      return {
+        text: `Based on the last ${state.rows.length} weather/AQI records, the predicted next-day AQI is ${wf.nextAqi} (${wf.outlook}). Estimated chances: ${wf.smogChance}% unhealthy smog risk, ${wf.fogChance}% fog/haze chance (humidity ~${wf.nextHumidity}%), and ${wf.cleanChance}% clean-air chance. Expected temperature: ~${wf.nextTemp}°C.`,
+        rows: wf.stationRows,
+        customHeaders: ['Station', 'LastAQI', 'PredictedAQI', 'Trend', 'SmogChance', 'Outlook']
+      };
+    }
+    const col = findColumnInQuery(q) || state.profiles.find(p => p.type === 'numeric')?.name;
+    if (col) {
+      const vals = state.rows.map(r => r[col]).filter(isNumericValue).map(toNumber);
+      const fc = computeLinearForecast(vals, 3);
+      return {
+        text: `Forecast for ${col} based on ${vals.length} records: trend is ${fc.direction} (slope ${fc.slope >= 0 ? '+' : ''}${fc.slope.toFixed(2)}/step). Projected next 3 values: ${fc.nextValues.map(v => v.toFixed(2)).join(', ')}.`,
+        rows: fc.nextValues.map((v, idx) => ({ Step: `Next +${idx + 1}`, Metric: col, ProjectedValue: Number(v.toFixed(2)), Trend: fc.direction })),
+        customHeaders: ['Step', 'Metric', 'ProjectedValue', 'Trend']
+      };
+    }
+  }
 
   // 1. Columns / Schema
   if (/\b(columns|fields|headers|schema)\b/.test(lower)) {
@@ -515,13 +552,19 @@ function appendAnswerCard(query, result) {
 function renderPromptChips() {
   const numCol = state.profiles.find(p => p.type === 'numeric')?.name || state.headers[0] || 'Value';
   const catCol = state.profiles.find(p => p.type === 'categorical')?.name || state.headers[0] || 'Category';
+  const domain = detectDatasetDomain();
+  const predictChip = domain === 'stocks'
+    ? 'Which stock to invest in?'
+    : domain === 'weather'
+      ? 'Predict upcoming weather chances'
+      : `Forecast next ${numCol}`;
   const prompts = [
+    predictChip,
     'Summarize this dataset',
     `Top 5 by ${numCol}`,
     `Average of ${numCol}`,
     `Group by ${catCol} average ${numCol}`,
-    'Find missing values',
-    'Show columns'
+    'Find missing values'
   ];
   const container = document.getElementById('promptChips');
   container.innerHTML = prompts.map(p => `<button class="chip">${escapeHtml(p)}</button>`).join('');
@@ -745,6 +788,351 @@ function renderStudioChart() {
   state.charts.studio = new Chart(ctx, config);
 }
 
+/* ---------- PREDICTIONS & FORECAST ENGINE ---------- */
+function detectDatasetDomain() {
+  const lowerHeaders = state.headers.map(h => h.toLowerCase());
+  const hasStock = lowerHeaders.some(h => ['symbol', 'ticker', 'stock'].includes(h)) ||
+    (lowerHeaders.includes('close') && lowerHeaders.includes('open'));
+  if (hasStock) return 'stocks';
+  const hasWeather = lowerHeaders.some(h => ['aqi', 'pm25', 'pm2.5', 'tempc', 'temperature', 'humidity'].includes(h));
+  if (hasWeather) return 'weather';
+  return 'generic';
+}
+
+function computeLinearForecast(values, steps = 3) {
+  const n = values.length;
+  if (n === 0) return { nextValues: [], slope: 0, movingAvg: 0, direction: 'Stable' };
+  if (n === 1) return { nextValues: Array(steps).fill(values[0]), slope: 0, movingAvg: values[0], direction: 'Stable' };
+
+  let sumX = 0, sumY = 0, sumXY = 0, sumXX = 0;
+  for (let i = 0; i < n; i++) {
+    sumX += i;
+    sumY += values[i];
+    sumXY += i * values[i];
+    sumXX += i * i;
+  }
+  const denom = n * sumXX - sumX * sumX;
+  const slope = denom !== 0 ? (n * sumXY - sumX * sumY) / denom : 0;
+  const intercept = (sumY - slope * sumX) / n;
+
+  const win = Math.min(5, n);
+  const recent = values.slice(n - win);
+  const movingAvg = recent.reduce((a, b) => a + b, 0) / win;
+
+  const nextValues = [];
+  for (let s = 1; s <= steps; s++) {
+    const lin = intercept + slope * (n - 1 + s);
+    // Blend 65% linear trend + 35% recent moving average for stability
+    const blended = lin * 0.65 + (movingAvg + slope * s) * 0.35;
+    nextValues.push(blended);
+  }
+
+  const avgAbs = Math.abs(sumY / n) || 1;
+  const relSlope = slope / avgAbs;
+  const direction = relSlope > 0.015 ? 'Upward ↑' : relSlope < -0.015 ? 'Downward ↓' : 'Stable →';
+
+  return { nextValues, slope, movingAvg, direction };
+}
+
+function computeStockRecommendations() {
+  const symCol = state.headers.find(h => ['symbol', 'ticker', 'stock', 'name'].includes(h.toLowerCase())) || state.headers[0];
+  const secCol = state.headers.find(h => ['sector', 'industry', 'category'].includes(h.toLowerCase()));
+  const closeCol = state.headers.find(h => ['close', 'price', 'last'].includes(h.toLowerCase())) || state.profiles.find(p => p.type === 'numeric')?.name;
+  const chgCol = state.headers.find(h => ['changepct', 'change', 'return', 'pct'].includes(h.toLowerCase()));
+  const volCol = state.headers.find(h => ['volume', 'vol'].includes(h.toLowerCase()));
+  const riskCol = state.headers.find(h => ['risk', 'volatility'].includes(h.toLowerCase()));
+
+  const volumes = volCol ? state.rows.map(r => r[volCol]).filter(isNumericValue).map(toNumber) : [];
+  const maxVol = volumes.length ? Math.max(...volumes) : 1;
+
+  const scored = state.rows.map(r => {
+    const close = closeCol && isNumericValue(r[closeCol]) ? toNumber(r[closeCol]) : 0;
+    const chg = chgCol && isNumericValue(r[chgCol]) ? toNumber(r[chgCol]) : 0;
+    const vol = volCol && isNumericValue(r[volCol]) ? toNumber(r[volCol]) : 0;
+    const riskRaw = riskCol ? String(r[riskCol]).toLowerCase() : 'medium';
+
+    let riskBonus = 15;
+    if (riskRaw.includes('low')) riskBonus = 26;
+    else if (riskRaw.includes('high')) riskBonus = 6;
+    else if (isNumericValue(riskRaw)) riskBonus = Math.max(0, 28 - toNumber(riskRaw) * 0.4);
+
+    const momentumScore = Math.max(0, Math.min(54, 28 + chg * 4.2));
+    const liquidityScore = maxVol > 0 ? (vol / maxVol) * 20 : 10;
+    const totalScore = Math.round(Math.max(1, Math.min(99, momentumScore + liquidityScore + riskBonus)));
+
+    const projectedNext = Number((close * (1 + (chg * 0.45) / 100)).toFixed(2));
+    let signal = 'Watch / Hold';
+    if (totalScore >= 68 && chg > 0) signal = 'Strong Pick';
+    else if (totalScore < 45 || chg < -2) signal = 'Caution / Avoid';
+
+    return {
+      Symbol: r[symCol] || '—',
+      Sector: secCol ? (r[secCol] || '—') : 'General',
+      Close: close,
+      ChangePct: chg,
+      Risk: riskCol ? (r[riskCol] || 'Medium') : 'Medium',
+      Score: totalScore,
+      ProjectedNext: projectedNext,
+      Signal: signal
+    };
+  });
+
+  return scored.sort((a, b) => b.Score - a.Score);
+}
+
+function computeWeatherForecast() {
+  const aqiCol = state.headers.find(h => h.toLowerCase() === 'aqi') || state.profiles.find(p => p.type === 'numeric')?.name;
+  const tempCol = state.headers.find(h => ['tempc', 'temp', 'temperature'].includes(h.toLowerCase()));
+  const humCol = state.headers.find(h => ['humidity', 'hum'].includes(h.toLowerCase()));
+  const stationCol = state.headers.find(h => ['station', 'city', 'zone', 'location'].includes(h.toLowerCase()));
+
+  const aqiVals = aqiCol ? state.rows.map(r => r[aqiCol]).filter(isNumericValue).map(toNumber) : [];
+  const tempVals = tempCol ? state.rows.map(r => r[tempCol]).filter(isNumericValue).map(toNumber) : [];
+  const humVals = humCol ? state.rows.map(r => r[humCol]).filter(isNumericValue).map(toNumber) : [];
+
+  const aqiFc = computeLinearForecast(aqiVals, 3);
+  const tempFc = computeLinearForecast(tempVals, 3);
+  const humFc = computeLinearForecast(humVals, 3);
+
+  const nextAqi = Math.max(10, Math.round(aqiFc.nextValues[0] || 0));
+  const nextTemp = tempVals.length ? Number((tempFc.nextValues[0] || 0).toFixed(1)) : null;
+  const nextHumidity = humVals.length ? Math.round(Math.max(10, Math.min(100, humFc.nextValues[0] || 55))) : 60;
+
+  const smogChance = Math.max(5, Math.min(98, Math.round(((nextAqi - 80) / 220) * 100)));
+  const fogChance = Math.max(5, Math.min(95, Math.round((nextHumidity - 35) * 1.4)));
+  const cleanChance = Math.max(2, 100 - smogChance);
+
+  let outlook = 'Moderate Air';
+  if (nextAqi >= 250) outlook = 'Hazardous Smog Risk';
+  else if (nextAqi >= 180) outlook = 'Very Unhealthy Smog';
+  else if (nextAqi >= 140) outlook = 'Unhealthy / Hazy';
+  else if (nextAqi <= 100) outlook = 'Good / Clear Air';
+
+  const byStation = {};
+  state.rows.forEach(r => {
+    const st = stationCol ? (r[stationCol] || 'Overall') : 'Overall';
+    if (!byStation[st]) byStation[st] = [];
+    if (aqiCol && isNumericValue(r[aqiCol])) byStation[st].push(toNumber(r[aqiCol]));
+  });
+
+  const stationRows = Object.entries(byStation).map(([st, vals]) => {
+    const fc = computeLinearForecast(vals, 1);
+    const last = vals[vals.length - 1] || 0;
+    const pred = Math.max(10, Math.round(fc.nextValues[0] || last));
+    const chance = Math.max(5, Math.min(98, Math.round(((pred - 80) / 220) * 100)));
+    const stOutlook = pred >= 220 ? 'High Smog Alert' : pred >= 150 ? 'Unhealthy' : 'Moderate';
+    return {
+      Station: st,
+      LastAQI: last,
+      PredictedAQI: pred,
+      Trend: fc.direction,
+      SmogChance: `${chance}%`,
+      Outlook: stOutlook
+    };
+  }).sort((a, b) => b.PredictedAQI - a.PredictedAQI);
+
+  return { aqiCol, aqiVals, aqiFc, nextAqi, nextTemp, nextHumidity, smogChance, fogChance, cleanChance, outlook, stationRows };
+}
+
+function populatePredictSelectors() {
+  const sel = document.getElementById('predictMetricSelect');
+  if (!sel) return;
+  const numCols = state.profiles.filter(p => p.type === 'numeric').map(p => p.name);
+  sel.innerHTML = numCols.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+  const domain = detectDatasetDomain();
+  if (domain === 'stocks' && numCols.includes('Close')) sel.value = 'Close';
+  else if (domain === 'weather' && numCols.includes('AQI')) sel.value = 'AQI';
+  else if (numCols[0]) sel.value = numCols[0];
+}
+
+function renderPredictionsPage() {
+  const ctx = document.getElementById('predictChart');
+  if (!ctx) return;
+  if (state.charts.predict) state.charts.predict.destroy();
+
+  const domain = detectDatasetDomain();
+  const metricSel = document.getElementById('predictMetricSelect');
+  const selectedCol = metricSel && metricSel.value ? metricSel.value : state.profiles.find(p => p.type === 'numeric')?.name;
+
+  const setKpi = (idx, label, val, meta) => {
+    document.getElementById(`predKpi${idx}Label`).textContent = label;
+    document.getElementById(`predKpi${idx}Val`).textContent = val;
+    document.getElementById(`predKpi${idx}Meta`).textContent = meta;
+  };
+
+  const thead = document.getElementById('predictTableHead');
+  const tbody = document.getElementById('predictTableBody');
+  const banner = document.getElementById('predictSummaryBanner');
+
+  if (domain === 'stocks') {
+    const picks = computeStockRecommendations();
+    const top = picks[0];
+    const strongCount = picks.filter(p => p.Signal === 'Strong Pick').length;
+
+    setKpi(1, 'Detected Domain', 'Stock Market', `${state.rows.length} tickers analyzed`);
+    setKpi(2, 'Top Stock to Consider', top ? top.Symbol : '—', top ? `${top.Sector} · Score ${top.Score}/100` : '');
+    setKpi(3, 'Projected Next Price', top ? `$${top.ProjectedNext}` : '—', top ? `Current: $${top.Close} (${top.ChangePct >= 0 ? '+' : ''}${top.ChangePct}%)` : '');
+    setKpi(4, 'Strong Picks Found', `${strongCount} / ${picks.length}`, 'Momentum + Volume + Risk Score');
+
+    document.getElementById('predictChartTitle').textContent = 'Stock Investment Readiness Score (0–100)';
+    document.getElementById('predictChartSub').textContent = 'Ranked by recent momentum, trading liquidity, and risk profile';
+    document.getElementById('predictTableTitle').textContent = 'Stock Pick Rankings & Next-Session Projections';
+    document.getElementById('predictTableSub').textContent = 'Educational DSA ranking to identify strongest candidates vs. high-risk dips';
+
+    banner.innerHTML = top
+      ? `<strong>Top Insight:</strong> <strong>${escapeHtml(top.Symbol)}</strong> (${escapeHtml(top.Sector)}) leads with a readiness score of <strong>${top.Score}/100</strong> and <strong>${top.ChangePct >= 0 ? '+' : ''}${top.ChangePct}%</strong> recent momentum. Projected next-session price: <strong>$${top.ProjectedNext}</strong>.`
+      : 'Upload a stock CSV to generate recommendations.';
+
+    state.charts.predict = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: picks.slice(0, 12).map(p => p.Symbol),
+        datasets: [{
+          label: 'Readiness Score (0-100)',
+          data: picks.slice(0, 12).map(p => p.Score),
+          backgroundColor: picks.slice(0, 12).map(p => p.Signal === 'Strong Pick' ? '#059669' : p.Signal === 'Caution / Avoid' ? '#e11d48' : '#2563eb'),
+          borderRadius: 6
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { ticks: { color: '#475569' }, grid: { display: false } },
+          y: { min: 0, max: 100, ticks: { color: '#475569' }, grid: { color: '#f1f5f9' } }
+        }
+      }
+    });
+
+    thead.innerHTML = '<tr><th>Rank</th><th>Symbol</th><th>Sector</th><th>Last Close</th><th>Change %</th><th>Projected Next</th><th>Score</th><th>Signal</th></tr>';
+    tbody.innerHTML = picks.map((p, i) => {
+      const tagClass = p.Signal === 'Strong Pick' ? 'tag-cat' : p.Signal === 'Caution / Avoid' ? 'tag-danger' : 'tag-warn';
+      return `<tr>
+        <td><strong>#${i + 1}</strong></td>
+        <td><strong>${escapeHtml(p.Symbol)}</strong></td>
+        <td>${escapeHtml(p.Sector)}</td>
+        <td>$${p.Close}</td>
+        <td style="color:${p.ChangePct >= 0 ? 'var(--emerald)' : 'var(--rose)'}; font-weight:600;">${p.ChangePct >= 0 ? '+' : ''}${p.ChangePct}%</td>
+        <td><strong>$${p.ProjectedNext}</strong></td>
+        <td><strong>${p.Score}/100</strong></td>
+        <td><span class="tag ${tagClass}">${p.Signal}</span></td>
+      </tr>`;
+    }).join('');
+    return;
+  }
+
+  if (domain === 'weather') {
+    const wf = computeWeatherForecast();
+    const targetVals = selectedCol ? state.rows.map(r => r[selectedCol]).filter(isNumericValue).map(toNumber) : wf.aqiVals;
+    const targetFc = computeLinearForecast(targetVals, 3);
+
+    setKpi(1, 'Detected Domain', 'Weather & AQI', `${state.rows.length} recent readings`);
+    setKpi(2, 'Next-Day AQI Forecast', `${wf.nextAqi} AQI`, wf.outlook);
+    setKpi(3, 'Upcoming Smog Chance', `${wf.smogChance}%`, `Fog/Haze: ${wf.fogChance}% · Clean Air: ${wf.cleanChance}%`);
+    setKpi(4, 'Expected Temp / Hum', wf.nextTemp !== null ? `${wf.nextTemp}°C` : `${wf.nextHumidity}%`, `Humidity ~${wf.nextHumidity}% · Trend ${wf.aqiFc.direction}`);
+
+    document.getElementById('predictChartTitle').textContent = `Historical ${selectedCol || 'AQI'} + Next-3-Period Forecast`;
+    document.getElementById('predictChartSub').textContent = 'Solid line shows past records; dashed line projects upcoming values';
+    document.getElementById('predictTableTitle').textContent = 'Station-by-Station Upcoming Weather & Smog Chances';
+    document.getElementById('predictTableSub').textContent = 'Predicted next AQI reading and smog probability per monitoring station';
+
+    banner.innerHTML = `<strong>Upcoming Weather &amp; Air Quality Outlook:</strong> Next-day AQI is projected around <strong>${wf.nextAqi}</strong> (<strong>${wf.outlook}</strong>). Estimated chances: <strong>${wf.smogChance}%</strong> unhealthy smog, <strong>${wf.fogChance}%</strong> fog/haze (humidity ~${wf.nextHumidity}%), and <strong>${wf.cleanChance}%</strong> clear-air chance${wf.nextTemp !== null ? `, with temperature near <strong>${wf.nextTemp}°C</strong>` : ''}.`;
+
+    const histSlice = targetVals.slice(-12);
+    const labels = [...histSlice.map((_, i) => `Rec ${i + 1}`), 'Next +1', 'Next +2', 'Next +3'];
+    const actualSeries = [...histSlice, null, null, null];
+    const forecastSeries = [...Array(Math.max(0, histSlice.length - 1)).fill(null), histSlice[histSlice.length - 1], ...targetFc.nextValues.map(v => Number(v.toFixed(1)))];
+
+    state.charts.predict = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [
+          { label: `Actual ${selectedCol || 'AQI'}`, data: actualSeries, borderColor: '#2563eb', backgroundColor: 'rgba(37, 99, 235, 0.08)', fill: true, tension: 0.3, borderWidth: 2 },
+          { label: 'Predicted Forecast', data: forecastSeries, borderColor: '#059669', borderDash: [6, 4], tension: 0.3, borderWidth: 2.5, pointRadius: 4 }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: '#334155' } } },
+        scales: {
+          x: { ticks: { color: '#475569' }, grid: { display: false } },
+          y: { ticks: { color: '#475569' }, grid: { color: '#f1f5f9' } }
+        }
+      }
+    });
+
+    thead.innerHTML = '<tr><th>Station</th><th>Last AQI</th><th>Predicted Next AQI</th><th>Trend</th><th>Smog Chance</th><th>Outlook</th></tr>';
+    tbody.innerHTML = wf.stationRows.map(s => {
+      const tagClass = s.PredictedAQI >= 220 ? 'tag-danger' : s.PredictedAQI >= 150 ? 'tag-warn' : 'tag-cat';
+      return `<tr>
+        <td><strong>${escapeHtml(s.Station)}</strong></td>
+        <td>${s.LastAQI}</td>
+        <td><strong>${s.PredictedAQI}</strong></td>
+        <td>${s.Trend}</td>
+        <td><strong>${s.SmogChance}</strong></td>
+        <td><span class="tag ${tagClass}">${s.Outlook}</span></td>
+      </tr>`;
+    }).join('');
+    return;
+  }
+
+  // Generic numeric CSV forecast
+  if (!selectedCol) {
+    banner.textContent = 'Upload a CSV with at least one numeric column to generate trend forecasts.';
+    thead.innerHTML = '';
+    tbody.innerHTML = '';
+    return;
+  }
+  const vals = state.rows.map(r => r[selectedCol]).filter(isNumericValue).map(toNumber);
+  const fc = computeLinearForecast(vals, 3);
+  setKpi(1, 'Detected Domain', 'General CSV', `${vals.length} numeric records`);
+  setKpi(2, `Next ${selectedCol}`, fc.nextValues[0] !== undefined ? fc.nextValues[0].toFixed(2) : '—', 'Projected next step');
+  setKpi(3, 'Trend Direction', fc.direction, `Slope: ${fc.slope >= 0 ? '+' : ''}${fc.slope.toFixed(2)} / step`);
+  setKpi(4, 'Recent Moving Avg', fc.movingAvg.toFixed(2), 'Last 5 records');
+
+  document.getElementById('predictChartTitle').textContent = `${selectedCol} — Historical vs. Next-3 Forecast`;
+  document.getElementById('predictChartSub').textContent = 'Blended Linear Trend + Sliding Window Moving Average';
+  document.getElementById('predictTableTitle').textContent = `Upcoming Projections for ${selectedCol}`;
+  document.getElementById('predictTableSub').textContent = 'Next 3 projected steps based on your recent records';
+  banner.innerHTML = `<strong>Forecast Summary:</strong> <strong>${escapeHtml(selectedCol)}</strong> shows a <strong>${fc.direction}</strong> trend (recent 5-record average: <strong>${fc.movingAvg.toFixed(2)}</strong>).`;
+
+  const histSlice = vals.slice(-15);
+  const labels = [...histSlice.map((_, i) => `Row ${i + 1}`), 'Next +1', 'Next +2', 'Next +3'];
+  const actualSeries = [...histSlice, null, null, null];
+  const forecastSeries = [...Array(Math.max(0, histSlice.length - 1)).fill(null), histSlice[histSlice.length - 1], ...fc.nextValues.map(v => Number(v.toFixed(2)))];
+
+  state.charts.predict = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label: `Actual ${selectedCol}`, data: actualSeries, borderColor: '#2563eb', backgroundColor: 'rgba(37, 99, 235, 0.08)', fill: true, tension: 0.3, borderWidth: 2 },
+        { label: 'Predicted', data: forecastSeries, borderColor: '#059669', borderDash: [6, 4], tension: 0.3, borderWidth: 2.5, pointRadius: 4 }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: '#334155' } } },
+      scales: {
+        x: { ticks: { color: '#475569' }, grid: { display: false } },
+        y: { ticks: { color: '#475569' }, grid: { color: '#f1f5f9' } }
+      }
+    }
+  });
+
+  thead.innerHTML = '<tr><th>Horizon</th><th>Metric</th><th>Projected Value</th><th>Trend</th></tr>';
+  tbody.innerHTML = fc.nextValues.map((v, i) => `<tr>
+    <td><strong>Next +${i + 1}</strong></td>
+    <td>${escapeHtml(selectedCol)}</td>
+    <td><strong>${v.toFixed(2)}</strong></td>
+    <td><span class="tag tag-num">${fc.direction}</span></td>
+  </tr>`).join('');
+}
+
 /* ---------- DATA CLEANING ---------- */
 function saveSnapshot() {
   state.history.push(state.rows.map(r => ({ ...r })));
@@ -760,6 +1148,7 @@ const PAGE_TITLES = {
   ask: 'Ask Data & Voice AI',
   explorer: 'Data Explorer',
   charts: 'Visual Studio',
+  predict: 'Predictions & Forecast',
   clean: 'Data Prep & Export'
 };
 
@@ -850,6 +1239,10 @@ document.addEventListener('DOMContentLoaded', () => {
   // Chart Studio
   document.getElementById('renderChartBtn').addEventListener('click', renderStudioChart);
   document.getElementById('chartTypeSelect').addEventListener('change', renderStudioChart);
+
+  // Predictions metric selector
+  const predSel = document.getElementById('predictMetricSelect');
+  if (predSel) predSel.addEventListener('change', renderPredictionsPage);
 
   // Data Cleaning
   document.getElementById('btnRemoveDupes').addEventListener('click', () => {

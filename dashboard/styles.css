@@ -546,6 +546,19 @@ tr:hover td {
 .tag-num { background: var(--blue-soft); color: var(--blue); }
 .tag-cat { background: var(--emerald-soft); color: var(--emerald); }
 .tag-warn { background: var(--amber-soft); color: var(--amber); }
+.tag-danger { background: var(--rose-soft); color: var(--rose); }
+
+.predict-banner {
+  background: var(--blue-soft);
+  border: 1px solid #bfdbfe;
+  border-left: 3px solid var(--blue);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  font-size: 0.87rem;
+  color: var(--text);
+  margin-bottom: 14px;
+  line-height: 1.5;
+}
 
 /* Controls row */
 .controls-row {
