@@ -285,9 +285,7 @@ function renderOverviewChart() {
       datasets: [{
         label: valueCol,
         data,
-        backgroundColor: 'rgba(99, 102, 241, 0.72)',
-        borderColor: '#818cf8',
-        borderWidth: 1,
+        backgroundColor: '#2563eb',
         borderRadius: 6
       }]
     },
@@ -296,8 +294,8 @@ function renderOverviewChart() {
       maintainAspectRatio: false,
       plugins: { legend: { display: false } },
       scales: {
-        x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.04)' } },
-        y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.06)' } }
+        x: { ticks: { color: '#475569' }, grid: { display: false } },
+        y: { ticks: { color: '#475569' }, grid: { color: '#f1f5f9' } }
       }
     }
   });
@@ -676,7 +674,7 @@ function renderStudioChart() {
   if (!xCol || !yCol) return;
 
   const slice = state.rows.slice(0, 40);
-  const palette = ['#6366f1', '#22d3ee', '#10b981', '#f59e0b', '#f43f5e', '#a855f7', '#ec4899', '#14b8a6'];
+  const palette = ['#2563eb', '#0ea5e9', '#10b981', '#f59e0b', '#e11d48', '#475569', '#0284c7', '#14b8a6'];
 
   let config;
   if (type === 'scatter') {
@@ -686,14 +684,14 @@ function renderStudioChart() {
     config = {
       type: 'scatter',
       data: {
-        datasets: [{ label: `${yCol} vs ${xCol}`, data: pts, backgroundColor: '#22d3ee', pointRadius: 5 }]
+        datasets: [{ label: `${yCol} vs ${xCol}`, data: pts, backgroundColor: '#2563eb', pointRadius: 5 }]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
         scales: {
-          x: { title: { display: true, text: xCol, color: '#94a3b8' }, ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.05)' } },
-          y: { title: { display: true, text: yCol, color: '#94a3b8' }, ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.05)' } }
+          x: { title: { display: true, text: xCol, color: '#475569' }, ticks: { color: '#475569' }, grid: { color: '#f1f5f9' } },
+          y: { title: { display: true, text: yCol, color: '#475569' }, ticks: { color: '#475569' }, grid: { color: '#f1f5f9' } }
         }
       }
     };
@@ -708,12 +706,12 @@ function renderStudioChart() {
       type: 'doughnut',
       data: {
         labels: top.map(t => t[0]),
-        datasets: [{ data: top.map(t => t[1]), backgroundColor: palette, borderWidth: 0 }]
+        datasets: [{ data: top.map(t => t[1]), backgroundColor: palette, borderWidth: 2, borderColor: '#ffffff' }]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        plugins: { legend: { position: 'right', labels: { color: '#cbd5e1' } } }
+        plugins: { legend: { position: 'right', labels: { color: '#334155' } } }
       }
     };
   } else {
@@ -724,9 +722,10 @@ function renderStudioChart() {
         datasets: [{
           label: yCol,
           data: slice.map(r => (isNumericValue(r[yCol]) ? toNumber(r[yCol]) : 0)),
-          backgroundColor: type === 'line' ? 'rgba(34, 211, 238, 0.16)' : 'rgba(99, 102, 241, 0.75)',
-          borderColor: type === 'line' ? '#22d3ee' : '#818cf8',
+          backgroundColor: type === 'line' ? 'rgba(37, 99, 235, 0.1)' : '#2563eb',
+          borderColor: '#2563eb',
           borderWidth: 2,
+          borderRadius: type === 'bar' ? 6 : 0,
           tension: 0.3,
           fill: type === 'line'
         }]
@@ -734,10 +733,10 @@ function renderStudioChart() {
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        plugins: { legend: { labels: { color: '#cbd5e1' } } },
+        plugins: { legend: { labels: { color: '#334155' } } },
         scales: {
-          x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.04)' } },
-          y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.06)' } }
+          x: { ticks: { color: '#475569' }, grid: { display: false } },
+          y: { ticks: { color: '#475569' }, grid: { color: '#f1f5f9' } }
         }
       }
     };

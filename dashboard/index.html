@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DataForge Studio — CSV Analytics &amp; Voice AI</title>
+  <title>DataForge — CSV Analytics &amp; Voice Assistant</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=light2" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -17,8 +17,8 @@
       <div class="brand">
         <div class="brand-icon">DF</div>
         <div class="brand-text">
-          <h1>DataForge Studio</h1>
-          <span>CSV Analytics &amp; Voice AI</span>
+          <h1>DataForge</h1>
+          <span>Analytics Workspace</span>
         </div>
       </div>
 
@@ -26,20 +26,25 @@
         <div class="nav-section-label">Workspace</div>
         <nav class="nav-list">
           <button class="nav-item active" data-page="overview">
-            <span>📊</span> Overview
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+            Overview
           </button>
           <button class="nav-item" data-page="ask">
-            <span>🎙️</span> Ask Data &amp; Voice AI
-            <span class="badge-new">FREE</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+            Ask &amp; Voice
+            <span class="badge-new">Live</span>
           </button>
           <button class="nav-item" data-page="explorer">
-            <span>🗂️</span> Data Explorer
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+            Data Explorer
           </button>
           <button class="nav-item" data-page="charts">
-            <span>📈</span> Visual Studio
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+            Visual Studio
           </button>
           <button class="nav-item" data-page="clean">
-            <span>🧹</span> Data Prep &amp; Export
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m8 11 4 4 4-4"/><path d="M8 5H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-4"/></svg>
+            Data Prep &amp; Export
           </button>
         </nav>
       </div>
@@ -63,11 +68,13 @@
             <option value="aqi">Sample: Air Quality (AQI) CSV</option>
           </select>
           <label class="btn btn-primary" for="csvFileInput">
-            ⬆ Upload CSV
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            Upload CSV
           </label>
           <input type="file" id="csvFileInput" accept=".csv,text/csv" />
           <button class="btn btn-voice" id="quickVoiceBtn" title="Ask a question using your microphone">
-            🎙️ Voice Ask
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+            Voice Ask
           </button>
         </div>
       </header>
@@ -76,8 +83,11 @@
         <!-- PAGE 1: OVERVIEW -->
         <section class="page-view active" id="page-overview">
           <div class="dropzone" id="dropzone">
-            <h3>Drop any CSV file here, or click "Upload CSV" above</h3>
-            <p>Instant client-side analysis, natural-language querying, voice assistant, charts, and cleaning — 100% private in your browser.</p>
+            <div>
+              <h3>Upload a CSV file to analyze</h3>
+              <p>Drag and drop any `.csv` file here or click Upload CSV. Runs 100% locally in your browser.</p>
+            </div>
+            <span class="btn">Browse files</span>
           </div>
 
           <div class="kpi-grid">
@@ -89,10 +99,10 @@
             <div class="card">
               <div class="kpi-label">Columns</div>
               <div class="kpi-value" id="kpiCols">0</div>
-              <div class="kpi-meta" id="kpiColsMeta">Numeric &amp; categorical</div>
+              <div class="kpi-meta" id="kpiColsMeta">Numeric &amp; text</div>
             </div>
             <div class="card">
-              <div class="kpi-label">Data Completeness</div>
+              <div class="kpi-label">Completeness</div>
               <div class="kpi-value" id="kpiHealth">100%</div>
               <div class="kpi-meta" id="kpiMissingMeta">0 missing cells</div>
             </div>
@@ -107,7 +117,7 @@
             <div class="card">
               <div class="card-header">
                 <div>
-                  <div class="card-title">Quick Distribution</div>
+                  <div class="card-title">Distribution</div>
                   <div class="card-sub" id="overviewChartSub">Top values from primary numeric column</div>
                 </div>
               </div>
@@ -120,7 +130,7 @@
               <div class="card-header">
                 <div>
                   <div class="card-title">Column Profile</div>
-                  <div class="card-sub">Auto-detected types, ranges &amp; missing counts</div>
+                  <div class="card-sub">Detected types, ranges, and missing counts</div>
                 </div>
               </div>
               <div class="table-wrap" style="max-height: 280px; overflow-y: auto;">
@@ -140,30 +150,30 @@
           </div>
         </section>
 
-        <!-- PAGE 2: ASK DATA & VOICE AI -->
+        <!-- PAGE 2: ASK DATA & VOICE -->
         <section class="page-view" id="page-ask">
-          <div class="card" style="margin-bottom: 20px;">
+          <div class="card" style="margin-bottom: 18px;">
             <div class="card-header">
               <div>
                 <div class="card-title">Ask Anything About Your CSV</div>
-                <div class="card-sub">Type or speak what you want from the uploaded file — powered by the free Web Speech API (no API key required).</div>
+                <div class="card-sub">Type or speak what you need from the uploaded file using the free browser Web Speech API.</div>
               </div>
               <div class="controls-row" style="margin-bottom: 0;">
                 <label style="font-size: 0.82rem; color: var(--text-muted); display: flex; align-items: center; gap: 6px; cursor: pointer;">
                   <input type="checkbox" id="voiceReplyToggle" checked />
-                  Speak answers aloud
+                  Speak answers
                 </label>
-                <button class="btn" id="stopSpeakBtn">🔇 Stop Audio</button>
+                <button class="btn" id="stopSpeakBtn">Mute</button>
               </div>
             </div>
 
             <div class="ask-box">
-              <input type="text" id="queryInput" placeholder="e.g. show top 5 by Close, average of Volume, filter where AQI > 150, group by Sector..." />
-              <button class="btn btn-voice" id="micBtn">🎙️ Speak</button>
+              <input type="text" id="queryInput" placeholder="e.g. top 5 by Close, average of Volume, filter where AQI > 150, group by Sector..." />
+              <button class="btn btn-voice" id="micBtn">Speak</button>
               <button class="btn btn-primary" id="runQueryBtn">Run Query</button>
             </div>
 
-            <div id="voiceStatus" style="font-size: 0.82rem; color: var(--cyan); min-height: 20px; margin-bottom: 10px;"></div>
+            <div id="voiceStatus" style="font-size: 0.81rem; color: var(--blue); min-height: 18px; margin-bottom: 10px;"></div>
 
             <div class="chip-row" id="promptChips"></div>
           </div>
@@ -176,10 +186,10 @@
           <div class="card">
             <div class="card-header">
               <div>
-                <div class="card-title">Full Dataset Explorer</div>
-                <div class="card-sub">Search, sort by clicking any header, and export filtered rows</div>
+                <div class="card-title">Data Explorer</div>
+                <div class="card-sub">Search, click any column header to sort, and export filtered rows</div>
               </div>
-              <button class="btn" id="exportFilteredBtn">⬇ Export Filtered CSV</button>
+              <button class="btn" id="exportFilteredBtn">Export Filtered CSV</button>
             </div>
 
             <div class="controls-row">
@@ -190,7 +200,7 @@
                 <option value="50">50 rows / page</option>
                 <option value="100">100 rows / page</option>
               </select>
-              <span id="explorerCount" style="font-size: 0.84rem; color: var(--text-muted); margin-left: auto;"></span>
+              <span id="explorerCount" style="font-size: 0.82rem; color: var(--text-dim); margin-left: auto;"></span>
             </div>
 
             <div class="table-wrap">
@@ -203,8 +213,8 @@
             <div class="pagination">
               <span id="pageIndicator">Page 1 of 1</span>
               <div style="display: flex; gap: 8px;">
-                <button class="btn" id="prevPageBtn">← Prev</button>
-                <button class="btn" id="nextPageBtn">Next →</button>
+                <button class="btn" id="prevPageBtn">Prev</button>
+                <button class="btn" id="nextPageBtn">Next</button>
               </div>
             </div>
           </div>
@@ -215,24 +225,24 @@
           <div class="card">
             <div class="card-header">
               <div>
-                <div class="card-title">Interactive Chart Builder</div>
-                <div class="card-sub">Choose any columns from your CSV to visualize trends, comparisons, or correlations</div>
+                <div class="card-title">Visual Studio</div>
+                <div class="card-sub">Build interactive charts from any columns in your CSV</div>
               </div>
             </div>
 
             <div class="controls-row">
-              <label style="font-size: 0.82rem; color: var(--text-muted);">Chart Type</label>
+              <label style="font-size: 0.8rem; color: var(--text-dim);">Chart Type</label>
               <select id="chartTypeSelect">
                 <option value="bar">Bar Chart</option>
                 <option value="line">Line Chart</option>
                 <option value="scatter">Scatter Plot</option>
-                <option value="doughnut">Doughnut (Top Categories)</option>
+                <option value="doughnut">Doughnut</option>
               </select>
 
-              <label style="font-size: 0.82rem; color: var(--text-muted);">X-Axis / Label</label>
+              <label style="font-size: 0.8rem; color: var(--text-dim);">X-Axis</label>
               <select id="chartXSelect"></select>
 
-              <label style="font-size: 0.82rem; color: var(--text-muted);">Y-Axis / Value</label>
+              <label style="font-size: 0.8rem; color: var(--text-dim);">Y-Axis</label>
               <select id="chartYSelect"></select>
 
               <button class="btn btn-primary" id="renderChartBtn">Update Chart</button>
@@ -250,32 +260,32 @@
             <div class="card">
               <div class="card-header">
                 <div>
-                  <div class="card-title">One-Click Data Cleaning</div>
-                  <div class="card-sub">Clean defects in your uploaded CSV directly in the browser</div>
+                  <div class="card-title">Data Cleaning</div>
+                  <div class="card-sub">Fix common CSV issues with one click</div>
                 </div>
               </div>
-              <div style="display: flex; flex-direction: column; gap: 12px;">
-                <button class="btn" id="btnRemoveDupes">🧹 Remove Duplicate Rows</button>
-                <button class="btn" id="btnFillMissing">✨ Fill Missing Values (Mean / Mode)</button>
-                <button class="btn" id="btnTrimSpaces">✂️ Trim Whitespace &amp; Normalize</button>
-                <button class="btn" id="btnUndoClean">↩ Undo Last Cleaning Step</button>
+              <div style="display: flex; flex-direction: column; gap: 10px;">
+                <button class="btn" id="btnRemoveDupes">Remove Duplicate Rows</button>
+                <button class="btn" id="btnFillMissing">Fill Missing Values (Mean / Mode)</button>
+                <button class="btn" id="btnTrimSpaces">Trim Whitespace &amp; Normalize</button>
+                <button class="btn" id="btnUndoClean">Undo Last Step</button>
               </div>
-              <div id="cleanLog" style="margin-top: 16px; font-size: 0.84rem; color: var(--emerald);"></div>
+              <div id="cleanLog" style="margin-top: 14px; font-size: 0.83rem; color: var(--emerald); font-weight: 500;"></div>
             </div>
 
             <div class="card">
               <div class="card-header">
                 <div>
-                  <div class="card-title">Export Dataset</div>
-                  <div class="card-sub">Download your cleaned or transformed data</div>
+                  <div class="card-title">Export</div>
+                  <div class="card-sub">Download your cleaned or transformed dataset</div>
                 </div>
               </div>
-              <div style="display: flex; flex-direction: column; gap: 12px;">
-                <button class="btn btn-primary" id="btnDownloadCsv">⬇ Download Cleaned CSV</button>
-                <button class="btn" id="btnDownloadJson">⬇ Download as JSON</button>
+              <div style="display: flex; flex-direction: column; gap: 10px;">
+                <button class="btn btn-primary" id="btnDownloadCsv">Download Cleaned CSV</button>
+                <button class="btn" id="btnDownloadJson">Download as JSON</button>
               </div>
-              <p style="margin-top: 16px; font-size: 0.82rem; color: var(--text-muted);">
-                All processing happens locally in your browser—your CSV files are never sent to any external server.
+              <p style="margin-top: 14px; font-size: 0.8rem; color: var(--text-dim);">
+                All processing happens locally in your browser—your files are never uploaded to external servers.
               </p>
             </div>
           </div>
@@ -284,8 +294,6 @@
     </div>
   </div>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=light2"></script>
 </body>
 </html>
-
-
