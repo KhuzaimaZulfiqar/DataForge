@@ -3,11 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DataForge — CSV Analytics &amp; Voice Assistant</title>
+  <title>DataForge â€” CSV Analytics &amp; Voice Assistant</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=light3" />
+    <script>
+    (function(){try{var s=localStorage.getItem('dataforge_theme');if(s==='dark'||s==='light')document.documentElement.setAttribute('data-theme',s);}catch(e){}})();
+  </script>
+  <link rel="stylesheet" href="styles.css?v=studio1" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -77,6 +80,10 @@
             Upload CSV
           </label>
           <input type="file" id="csvFileInput" accept=".csv,text/csv" />
+                    <button class="btn btn-theme" id="dfThemeToggle" title="Toggle Light / Dark Mode" type="button">
+            <span id="dfThemeIcon">🌙</span>
+            <span id="dfThemeText">Dark</span>
+          </button>
           <button class="btn btn-voice" id="quickVoiceBtn" title="Ask a question using your microphone">
             <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
             Voice Ask
@@ -264,17 +271,17 @@
           <div class="kpi-grid" id="predictKpiGrid">
             <div class="card">
               <div class="kpi-label" id="predKpi1Label">Detected Domain</div>
-              <div class="kpi-value" id="predKpi1Val" style="font-size: 1.35rem;">—</div>
+              <div class="kpi-value" id="predKpi1Val" style="font-size: 1.35rem;">â€”</div>
               <div class="kpi-meta" id="predKpi1Meta">Auto-detected from CSV</div>
             </div>
             <div class="card">
               <div class="kpi-label" id="predKpi2Label">Top Prediction</div>
-              <div class="kpi-value" id="predKpi2Val" style="font-size: 1.35rem;">—</div>
+              <div class="kpi-value" id="predKpi2Val" style="font-size: 1.35rem;">â€”</div>
               <div class="kpi-meta" id="predKpi2Meta">Based on recent records</div>
             </div>
             <div class="card">
               <div class="kpi-label" id="predKpi3Label">Outlook / Chance</div>
-              <div class="kpi-value" id="predKpi3Val" style="font-size: 1.35rem;">—</div>
+              <div class="kpi-value" id="predKpi3Val" style="font-size: 1.35rem;">â€”</div>
               <div class="kpi-meta" id="predKpi3Meta">Trend &amp; probability</div>
             </div>
             <div class="card">
@@ -351,7 +358,7 @@
                 <button class="btn" id="btnDownloadJson">Download as JSON</button>
               </div>
               <p style="margin-top: 14px; font-size: 0.8rem; color: var(--text-dim);">
-                All processing happens locally in your browser—your files are never uploaded to external servers.
+                All processing happens locally in your browserâ€”your files are never uploaded to external servers.
               </p>
             </div>
           </div>
@@ -360,6 +367,28 @@
     </div>
   </div>
 
+    <script src="bg_motion.js"></script>
+  <script>
+    (function(){
+      var btn = document.getElementById('dfThemeToggle');
+      var icon = document.getElementById('dfThemeIcon');
+      var text = document.getElementById('dfThemeText');
+      function sync(){
+        var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+        if(icon) icon.textContent = dark ? '☀️' : '🌙';
+        if(text) text.textContent = dark ? 'Light' : 'Dark';
+      }
+      sync();
+      if(btn){
+        btn.addEventListener('click', function(){
+          var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+          document.documentElement.setAttribute('data-theme', next);
+          try{ localStorage.setItem('dataforge_theme', next); }catch(e){}
+          sync();
+        });
+      }
+    })();
+  </script>
   <script src="app.js?v=light3"></script>
 </body>
 </html>
